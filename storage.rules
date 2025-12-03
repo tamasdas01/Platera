@@ -1,0 +1,64 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function isImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+    
+    function isSizeValid() {
+      return request.resource.size < 10 * 1024 * 1024; // 10MB limit
+    }
+    
+    // User profile images
+    match /users/{userId}/profile/{fileName} {
+      allow read: if true;
+      allow write: if isAuthenticated() && 
+                      isOwner(userId) && 
+                      isImage() && 
+                      isSizeValid();
+    }
+    
+    // User-uploaded ingredient photos
+    match /users/{userId}/ingredients/{fileName} {
+      allow read: if isAuthenticated() && isOwner(userId);
+      allow write: if isAuthenticated() && 
+                      isOwner(userId) && 
+                      isImage() && 
+                      isSizeValid();
+    }
+    
+    // User-uploaded recipe images
+    match /users/{userId}/recipes/{fileName} {
+      allow read: if true; // Recipes are public
+      allow write: if isAuthenticated() && 
+                      isOwner(userId) && 
+                      isImage() && 
+                      isSizeValid();
+    }
+    
+    // Curated recipe images (system-managed)
+    match /recipes/{recipeId}/{fileName} {
+      allow read: if true;
+      allow write: if false; // Only via admin SDK
+    }
+    
+    // Pantry item images
+    match /users/{userId}/pantry/{fileName} {
+      allow read: if isAuthenticated() && isOwner(userId);
+      allow write: if isAuthenticated() && 
+                      isOwner(userId) && 
+                      isImage() && 
+                      isSizeValid();
+    }
+  }
+}

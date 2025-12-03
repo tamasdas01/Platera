@@ -1,0 +1,13 @@
+.loading-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #06060A;
+}
+
+.loading-text {
+  font-size: 20px;
+  color: #E8EEF8;
+  font-weight: 500;
+}

@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isSharedWith(userId) {
+      return isAuthenticated() && 
+             resource.data.sharedWith != null &&
+             request.auth.uid in resource.data.sharedWith;
+    }
+    
+    // Users collection
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+      
+      // User profiles (family mode)
+      match /profiles/{profileId} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      // Meal plans
+      match /mealPlans/{planId} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      // Pantry items
+      match /pantryItems/{itemId} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      // Shopping lists (can be shared)
+      match /shoppingLists/{listId} {
+        allow read: if isOwner(userId) || isSharedWith(userId);
+        allow create: if isOwner(userId);
+        allow update, delete: if isOwner(userId) || 
+                                 (isSharedWith(userId) && 
+                                  request.resource.data.diff(resource.data).affectedKeys().hasOnly(['items']));
+      }
+    }
+    
+    // Recipes collection (public curated + user-created)
+    match /recipes/{recipeId} {
+      allow read: if true; // All recipes readable
+      allow create: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && 
+                               (resource.data.createdBy == request.auth.uid || 
+                                resource.data.createdBy == 'system');
+    }
+    
+    // Analytics collection (write-only for users)
+    match /analytics/{docId} {
+      allow read: if false;
+      allow create: if isAuthenticated();
+    }
+  }
+}
