@@ -97,7 +97,7 @@ const App = () => {
         <MainLayout>
           <Routes>
             <Route path="/auth/login" element={<LoginScreen />} />
-            <Route path="/onboarding" element={<OnboardingScreen />} />
+            <Route path="/onboarding" element={<OnboardingScreen onComplete={() => setIsOnboarded(true)} />} />
             <Route path="/" element={isOnboarded ? <HomeScreen /> : <Navigate to="/onboarding" />} />
             <Route path="/home" element={isOnboarded ? <HomeScreen /> : <Navigate to="/onboarding" />} />
             <Route path="/camera" element={isOnboarded ? <CameraScreen /> : <Navigate to="/onboarding" />} />
